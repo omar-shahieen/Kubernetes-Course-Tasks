@@ -1,27 +1,37 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: mysql
+  name: mysql-read
   namespace: webapp-stack
 spec:
-  replicas: 1
+  replicas: 2
   strategy:
     type: Recreate
   selector:
     matchLabels:
       app: mysql
+      role: read
   template:
     metadata:
       labels:
         app: mysql
+        role: read
     spec:
       containers:
         - name: mysql
-          image: webapp-mysql:task2
+          image: webapp-mysql:task3
           imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
           volumeMounts:
             - name: mysql-storage
               mountPath: /var/lib/mysql
+              subPathExpr: read/$(POD_NAME)
           ports:
             - containerPort: 3306
               name: mysql
@@ -53,24 +63,28 @@ spec:
                 secretKeyRef:
                   name: mysql-secret
                   key: root-password
-            - name: APP_DB_USER
+            - name: MYSQL_REPL_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: mysql-secret
-                  key: app-user
-            - name: APP_DB_PASSWORD
+                  key: replication-password
+            - name: MYSQL_REPL_USER
+              value: repl
+            - name: MYSQL_ROLE
+              value: replica
+            - name: MYSQL_SOURCE_HOST
+              value: mysql-write
+            - name: POD_NAME
               valueFrom:
-                secretKeyRef:
-                  name: mysql-secret
-                  key: app-password
-            - name: APP_DB_NAME
+                fieldRef:
+                  fieldPath: metadata.name
+
+            - name: POD_IP
               valueFrom:
-                configMapKeyRef:
-                  name: webapp-config
-                  key: MYSQL_DATABASE
+                fieldRef:
+                  fieldPath: status.podIP
 
       volumes:
         - name: mysql-storage
           persistentVolumeClaim:
             claimName: mysql-pvc
-

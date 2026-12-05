@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: webapp-api
-          image: webapp-api:task2
+          image: webapp-api:task3
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
@@ -33,6 +33,13 @@ spec:
                 secretKeyRef:
                   name: mysql-secret
                   key: app-password
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
           readinessProbe:
             httpGet:
               path: /health

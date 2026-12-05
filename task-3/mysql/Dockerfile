@@ -18,4 +18,4 @@ COPY conf/replication.cnf /etc/mysql/conf.d/replication.cnf
 COPY schema/schema.sql /opt/webapp/schema.sql
 
 # Runs once, on the first start with an empty data directory
-COPY initdb/01-setup.sh /docker-entrypoint-initdb.d/01-setup.sh
+COPY --chmod=0644 initdb/01-setup.sh /docker-entrypoint-initdb.d/01-setup.sh

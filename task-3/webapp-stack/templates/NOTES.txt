@@ -1,0 +1,4 @@
+WebApp resources are installed in namespace {{ .Release.Namespace }}.
+
+Check the workloads with:
+  kubectl get deployments,services -n {{ .Release.Namespace }}

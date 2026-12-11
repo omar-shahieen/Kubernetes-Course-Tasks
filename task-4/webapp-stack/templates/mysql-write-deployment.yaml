@@ -38,10 +38,11 @@ spec:
           readinessProbe:
             exec:
               command:
-                - mysqladmin
-                - ping
-                - -h
-                - 127.0.0.1
+                [
+                  "sh",
+                  "-c",
+                  'mysql -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1"',
+                ]
             initialDelaySeconds: 10
             periodSeconds: 5
             timeoutSeconds: 3
@@ -49,14 +50,26 @@ spec:
           livenessProbe:
             exec:
               command:
-                - mysqladmin
-                - ping
-                - -h
-                - 127.0.0.1
+                [
+                  "sh",
+                  "-c",
+                  'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"',
+                ]
             initialDelaySeconds: 60
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
+          startupProbe:
+            exec:
+              command:
+                [
+                  "sh",
+                  "-c",
+                  'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"',
+                ]
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
           env:
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:

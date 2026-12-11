@@ -5,6 +5,12 @@ metadata:
   namespace: {{ .Release.Namespace }}
 spec:
   replicas: {{ .Values.app.replicaCount }}
+  pre: 30
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
   selector:
     matchLabels:
       app: webapp-api
@@ -13,10 +19,15 @@ spec:
       labels:
         app: webapp-api
     spec:
+      terminationGracePeriodSeconds: 30
       containers:
         - name: webapp-api
           image: "{{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}"
           imagePullPolicy: IfNotPresent
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
           ports:
             - containerPort: 8000
           envFrom:
@@ -40,21 +51,30 @@ spec:
             limits:
               memory: "512Mi"
               cpu: "500m"
-          readinessProbe:
+          startupProbe:
             httpGet:
               path: /health
               port: 8000
               scheme: HTTP
             initialDelaySeconds: 10
+            periodSeconds: 2
+            timeoutSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.app.readinessPath }}
+              port: 8000
+              scheme: HTTP
+            initialDelaySeconds: 10
             periodSeconds: 5
             timeoutSeconds: 3
-            failureThreshold: 3
+            failureThreshold: 2
           livenessProbe:
             httpGet:
               path: /health
               port: 8000
               scheme: HTTP
             initialDelaySeconds: 10
-            periodSeconds: 5
+            periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3

@@ -1,9 +1,11 @@
 app:
+  readinessPath: /health
   replicaCount: 2
   image:
     repository: webapp-api
-    tag: task3
-
+    tag: task5
+  pdb:
+    minAvailable: 1
 mysql:
   write:
     replicaCount: 1
@@ -16,10 +18,10 @@ mysql:
       repository: webapp-mysql
       tag: task3
   auth:
-    password: ""
+    password: "rootpass123"
     appUser: webapp
-    appPassword: ""
-    replicationPassword: ""
+    appPassword: "webapp123"
+    replicationPassword: "repl123"
 
 storage:
   pv:

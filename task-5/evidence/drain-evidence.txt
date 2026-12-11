@@ -1,0 +1,10 @@
+Task 13 drain verification:
+
+Node drained: minikube-m03 (MySQL data remains on minikube-m02)
+PDB: minAvailable=1; allowed disruptions reached 0 during the eviction
+App replicas after recovery: 2/2
+Traffic monitor: 180 task5 responses; 0 FAILED responses
+Node restored: minikube-m03 uncordoned; all nodes Ready
+Argo CD after recovery: Synced / Healthy
+
+See drain-loop.log for the complete ingress poll record.

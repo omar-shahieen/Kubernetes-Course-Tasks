@@ -1,5 +1,5 @@
 app:
-  readinessPath: /health
+  readinessPath: /ready
   replicaCount: 2
   image:
     repository: webapp-api

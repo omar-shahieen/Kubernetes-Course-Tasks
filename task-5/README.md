@@ -30,22 +30,22 @@ The new app (`webapp/`) is provided in this folder. MySQL keeps the `webapp-mysq
 - **From Task 3:** the running 3-node cluster with Calico and the Ingress Controller, the `task3` images, and your chart `webapp-stack`
 - **`task3` vs `task5` app image:**
 
-| | `task3` | `task5` |
-|---|---|---|
-| `/health` | process alive | process alive (use it for **liveness** and **startup**) |
-| `/ready` | — | `200` only when **both** MySQL servers answer (use it for **readiness**) |
-| `/api/info` → `version` | `task3` | `task5` |
+|                         | `task3`       | `task5`                                                                  |
+| ----------------------- | ------------- | ------------------------------------------------------------------------ |
+| `/health`               | process alive | process alive (use it for **liveness** and **startup**)                  |
+| `/ready`                | —             | `200` only when **both** MySQL servers answer (use it for **readiness**) |
+| `/api/info` → `version` | `task3`       | `task5`                                                                  |
 
 - **Names:**
 
-| Resource | Name |
-|----------|------|
-| Namespace | `webapp-stack` (from Task 3) |
-| App image | `webapp-api:task5` (MySQL stays `webapp-mysql:task3`) |
-| PodDisruptionBudget | `webapp-api` |
-| GitHub repository | `webapp-gitops` (public) |
-| Argo CD namespace / release | `argocd` / `argocd` |
-| Argo CD Application | `webapp` |
+| Resource                    | Name                                                  |
+| --------------------------- | ----------------------------------------------------- |
+| Namespace                   | `webapp-stack` (from Task 3)                          |
+| App image                   | `webapp-api:task5` (MySQL stays `webapp-mysql:task3`) |
+| PodDisruptionBudget         | `webapp-api`                                          |
+| GitHub repository           | `webapp-gitops` (public)                              |
+| Argo CD namespace / release | `argocd` / `argocd`                                   |
+| Argo CD Application         | `webapp`                                              |
 
 ---
 
@@ -78,11 +78,11 @@ Work in your Task 3 chart folder `webapp-stack`.
 
 - **`webapp-api`** (port `8000`):
 
-| Probe | Check | Settings |
-|-------|-------|----------|
-| `startupProbe` | `httpGet` `/health` | `periodSeconds: 2`, `failureThreshold: 30` |
-| `livenessProbe` | `httpGet` `/health` | `periodSeconds: 10`, `failureThreshold: 3` |
-| `readinessProbe` | `httpGet` **`{{ .Values.app.readinessPath }}`** | `periodSeconds: 5`, `failureThreshold: 2` |
+| Probe            | Check                                           | Settings                                   |
+| ---------------- | ----------------------------------------------- | ------------------------------------------ |
+| `startupProbe`   | `httpGet` `/health`                             | `periodSeconds: 2`, `failureThreshold: 30` |
+| `livenessProbe`  | `httpGet` `/health`                             | `periodSeconds: 10`, `failureThreshold: 3` |
+| `readinessProbe` | `httpGet` **`{{ .Values.app.readinessPath }}`** | `periodSeconds: 5`, `failureThreshold: 2`  |
 
 - Add `app.readinessPath: /ready` to `values.yaml`. It is a value because the `task3` image has no `/ready`: your first Git version will use `/health`, the release to `task5` switches to `/ready`.
 - **`mysql-write` and `mysql-read`:** `livenessProbe` with `mysqladmin ping`, `readinessProbe` with `SELECT 1`, both `exec`. Add a `startupProbe` (`mysqladmin ping`, `periodSeconds: 5`, `failureThreshold: 36`): the first start creates the database and can take a minute.
@@ -94,7 +94,12 @@ Work in your Task 3 chart folder `webapp-stack`.
   ```yaml
   livenessProbe:
     exec:
-      command: ["sh", "-c", 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"']
+      command:
+        [
+          "sh",
+          "-c",
+          'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"',
+        ]
     periodSeconds: 10
     timeoutSeconds: 5
   ```
@@ -152,7 +157,7 @@ webapp-gitops/
   app:
     image:
       tag: task3
-    readinessPath: /health      # task3 has no /ready
+    readinessPath: /health # task3 has no /ready
   ```
 
 ```bash
@@ -198,13 +203,13 @@ kubectl port-forward svc/argocd-server -n argocd 8443:443   # second terminal, t
 
 - `argocd/application.yaml`: an `Application` named `webapp` in namespace `argocd`:
 
-| Field | Value |
-|-------|-------|
-| `source.repoURL` / `targetRevision` / `path` | your repo / `main` / `charts/webapp-stack` |
-| `source.helm.releaseName` | `webapp` |
-| `source.helm.valueFiles` | `../../environments/dev/values.yaml` |
-| `destination` | `https://kubernetes.default.svc`, namespace `webapp-stack` |
-| `syncPolicy.automated` | `prune: true`, `selfHeal: true` |
+| Field                                        | Value                                                      |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| `source.repoURL` / `targetRevision` / `path` | your repo / `main` / `charts/webapp-stack`                 |
+| `source.helm.releaseName`                    | `webapp`                                                   |
+| `source.helm.valueFiles`                     | `../../environments/dev/values.yaml`                       |
+| `destination`                                | `https://kubernetes.default.svc`, namespace `webapp-stack` |
+| `syncPolicy.automated`                       | `prune: true`, `selfHeal: true`                            |
 
 - 💡 `valueFiles` paths are relative to the chart folder (`path`), so `../../` goes back to the repo root.
 - 💡 Skeleton:
@@ -303,23 +308,23 @@ kubectl uncordon <node>
 
 Run as admin.
 
-| # | Check | Command | Expected result |
-|---|-------|---------|-----------------|
-| 1 | Argo CD | `kubectl get pods -n argocd` | all `Running` |
-| 2 | Application | `kubectl get application webapp -n argocd` | `Synced`, `Healthy` |
-| 3 | No Helm release | `helm list -n webapp-stack` | empty (Argo CD owns the objects) |
-| 4 | App probes | `kubectl get deploy webapp-api -n webapp-stack -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.httpGet.path} {.spec.template.spec.containers[0].livenessProbe.httpGet.path}'` | `/ready /health` |
-| 5 | MySQL probes | `kubectl describe deploy mysql-read -n webapp-stack \| grep -E "Liveness\|Readiness\|Startup"` | three probes, `exec` |
-| 6 | Rollout settings | `kubectl get deploy webapp-api -n webapp-stack -o jsonpath='{.spec.strategy.rollingUpdate}'` | `maxSurge` `1`, `maxUnavailable` `0` |
-| 7 | preStop | `kubectl get deploy webapp-api -n webapp-stack -o jsonpath='{.spec.template.spec.containers[0].lifecycle.preStop.exec.command}'` | `["sleep","5"]` |
-| 8 | Ready endpoint | `kubectl exec -n webapp-stack deploy/webapp-api -- python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/ready').read())"` | `{"status":"ready"}` |
-| 9 | Version | `curl http://localhost:8080/api/info` | `"version": "task5"` |
-| 10 | Zero downtime | the loop of Step 10 during the release | no `FAILED` line |
-| 11 | Self-heal | `kubectl scale deploy webapp-api -n webapp-stack --replicas=5`, wait 10 s, `kubectl get deploy webapp-api -n webapp-stack` | back to `2/2` |
-| 12 | Rollback in Git | `git log --oneline` | the release commit and its `Revert "..."` commit |
-| 13 | PDB | `kubectl get pdb webapp-api -n webapp-stack` | `MIN AVAILABLE 1`, `ALLOWED DISRUPTIONS 1` |
-| 14 | Drain | `kubectl get nodes` after Step 13 | all `Ready`, none `SchedulingDisabled` |
-| 15 | Data kept | `curl http://localhost:8080/api/messages` | your messages from Task 3 are still there |
+| #   | Check            | Command                                                                                                                                                                                      | Expected result                                  |
+| --- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1   | Argo CD          | `kubectl get pods -n argocd`                                                                                                                                                                 | all `Running`                                    |
+| 2   | Application      | `kubectl get application webapp -n argocd`                                                                                                                                                   | `Synced`, `Healthy`                              |
+| 3   | No Helm release  | `helm list -n webapp-stack`                                                                                                                                                                  | empty (Argo CD owns the objects)                 |
+| 4   | App probes       | `kubectl get deploy webapp-api -n webapp-stack -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.httpGet.path} {.spec.template.spec.containers[0].livenessProbe.httpGet.path}'` | `/ready /health`                                 |
+| 5   | MySQL probes     | `kubectl describe deploy mysql-read -n webapp-stack \| grep -E "Liveness\|Readiness\|Startup"`                                                                                               | three probes, `exec`                             |
+| 6   | Rollout settings | `kubectl get deploy webapp-api -n webapp-stack -o jsonpath='{.spec.strategy.rollingUpdate}'`                                                                                                 | `maxSurge` `1`, `maxUnavailable` `0`             |
+| 7   | preStop          | `kubectl get deploy webapp-api -n webapp-stack -o jsonpath='{.spec.template.spec.containers[0].lifecycle.preStop.exec.command}'`                                                             | `["sleep","5"]`                                  |
+| 8   | Ready endpoint   | `kubectl exec -n webapp-stack deploy/webapp-api -- python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/ready').read())"`                                   | `{"status":"ready"}`                             |
+| 9   | Version          | `curl http://localhost:8080/api/info`                                                                                                                                                        | `"version": "task5"`                             |
+| 10  | Zero downtime    | the loop of Step 10 during the release                                                                                                                                                       | no `FAILED` line                                 |
+| 11  | Self-heal        | `kubectl scale deploy webapp-api -n webapp-stack --replicas=5`, wait 10 s, `kubectl get deploy webapp-api -n webapp-stack`                                                                   | back to `2/2`                                    |
+| 12  | Rollback in Git  | `git log --oneline`                                                                                                                                                                          | the release commit and its `Revert "..."` commit |
+| 13  | PDB              | `kubectl get pdb webapp-api -n webapp-stack`                                                                                                                                                 | `MIN AVAILABLE 1`, `ALLOWED DISRUPTIONS 1`       |
+| 14  | Drain            | `kubectl get nodes` after Step 13                                                                                                                                                            | all `Ready`, none `SchedulingDisabled`           |
+| 15  | Data kept        | `curl http://localhost:8080/api/messages`                                                                                                                                                    | your messages from Task 3 are still there        |
 
 > 💡 On Windows PowerShell, use `curl.exe` instead of `curl`. For the loop of Step 10: `while ($true) { try { (Invoke-RestMethod http://localhost:8080/api/info -TimeoutSec 2).version } catch { "FAILED" }; Start-Sleep -Milliseconds 500 }`
 

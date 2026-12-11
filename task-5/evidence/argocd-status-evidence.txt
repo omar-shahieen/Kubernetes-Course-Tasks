@@ -1,0 +1,10 @@
+Final Argo CD state verified with kubectl:
+
+Application: webapp
+Sync status: Synced
+Health status: Healthy
+Revision: 24ac128cec2eb455a85e9691ee73c74c7a275aa3
+Argo CD pods: 7/7 Running
+
+The Argo CD browser UI could not be captured because its local HTTPS endpoint
+returned ERR_CERT_AUTHORITY_INVALID. The certificate warning was not bypassed.

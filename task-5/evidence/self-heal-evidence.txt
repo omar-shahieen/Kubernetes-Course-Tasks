@@ -1,0 +1,8 @@
+Task 11 self-heal verification:
+
+Action: scaled webapp-api to 5 replicas
+After 10 seconds: spec=2, ready=2
+Argo CD application: Synced / Healthy
+Result: PASS, self-heal restored the desired 2 replicas
+
+See self-heal.log for the captured command output.

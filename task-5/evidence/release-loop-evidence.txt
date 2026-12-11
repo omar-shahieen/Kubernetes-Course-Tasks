@@ -1,0 +1,8 @@
+Task 10 release-loop verification:
+
+Ingress polling interval: 500 ms
+Observed sequence: task3, mixed task3/task5 during rollout, then task5 stable
+Final task5 polls: 8 consecutive
+FAILED responses: 0
+
+See release-loop.log for the complete poll record.
